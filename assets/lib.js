@@ -197,7 +197,7 @@
   }
   /* aviso de temporada parcial */
   function partialNote(y, parent) {
-    if (!isPartial(y)) return null; var p = mk('p', 'partial', 'Temporada ' + y + ' em andamento: os números de público e renda valem até a rodada ' + lastFull(y) + '.'); parent.appendChild(p); return p;
+    if (!isPartial(y)) return null; var p = mk('p', 'partial', 'Temporada ' + y + ' em andamento: os números de público e renda valem até a rodada ' + lastFull(y) + '. Nas comparações com outros anos (como 2025), todas as temporadas são cortadas na mesma rodada: ' + lastFull(y) + ' rodadas de ' + y + ' contra as ' + lastFull(y) + ' primeiras rodadas dos demais anos.'); parent.appendChild(p); return p;
   }
   window.L = { Y: Y, BR: BR, COL: COL, F: F, mk: mk, el: el, mean: mean, sum: sum, dot: dot, showTip: showTip, hideTip: hideTip, REG: REG, REGS: REGS, UFN: UFN, nm: nm, cuf: cuf,
     games: games, pubGames: pubGames, has: has, lastFull: lastFull, isPartial: isPartial, agg: agg, pts: pts, groupBy: groupBy, clubs: clubs, ibf: ibf, ibfa: ibfa, avail: avail,

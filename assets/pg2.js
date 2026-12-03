@@ -116,7 +116,7 @@
       var row = [{ node: L.clubCell(s) }], vs = []; ys.forEach(function (a) { var r = by[s][a]; row.push(r ? { t: F.d1(r.ibf), bg: L.div((r.ibf - 100) / 60), b: String(a) === String(y) } : '—'); vs.push(r ? r.ibf : null); });
       var n = vs.length, d = n > 1 && vs[n - 1] != null && vs[n - 2] != null ? vs[n - 1] - vs[n - 2] : null; row.push(d == null ? '—' : { t: F.sgn(d, F.d1), c: d >= 0 ? '#15805a' : '#D2484F', b: 1 }); var ac = L.ibfa(y).filter(function (x) { return x.s === s; })[0]; row.push(ac ? { t: F.d1(ac.ibf), bg: L.div((ac.ibf - 100) / 60), b: 1 } : '—'); return row;
     })));
-    ah.appendChild(mk('p', 'note', '* temporada em andamento. O IBF é relativo à média de cada edição (100 = clube médio), então mostra posição relativa e não crescimento absoluto de público.'));
+    ah.appendChild(mk('p', 'note', '* temporada em andamento: o IBF de 2026 usa as rodadas já com público e renda, e o dos demais anos usa a temporada inteira (por enquanto, não recortado na mesma rodada). O IBF é relativo à média de cada edição (100 = clube médio), então mostra posição relativa e não crescimento absoluto de público.'));
     var lh = clear(root('ibf-line')), ls = lh._s || (I[0] && I[0].s) || clubsK[0];
     function drawLine() {
       clear(lh); var ctl = mk('div', 'filters'); L.selectBox(ctl, 'Acompanhar o clube', 'ibf-pick', clubsK.map(function (s) { return [s, L.nm(s)]; }), ls, function (v) { ls = v; lh._s = v; drawLine(); }); lh.appendChild(ctl);
@@ -154,7 +154,7 @@
     /* custo e lucro, se houver despesa */
     var gs = L.pubGames(y, R).filter(function (g) { return g.desp; }), lh = clear(root('fin-lucro'));
     if (!gs.length) { lh.appendChild(mk('p', 'note', 'Esta temporada ainda não tem despesas de jogo na base.')); return; }
-    var by2 = L.groupBy(gs, function (g) { return g.h; }), K = Object.keys(by2).map(function (s) { var a = L.agg(by2[s]); a.s = s; a.n = L.nm(s); return a; });
+    var lr = 0; gs.forEach(function (g) { if (g.rod > lr) lr = g.rod; }); if (lr < R) lh.appendChild(mk('p', 'note', 'Despesa e lucro de jogo disponíveis até a rodada ' + lr + ' de ' + y + '. Para comparar com outro ano, use as mesmas ' + lr + ' primeiras rodadas.')); var by2 = L.groupBy(gs, function (g) { return g.h; }), K = Object.keys(by2).map(function (s) { var a = L.agg(by2[s]); a.s = s; a.n = L.nm(s); return a; });
     var gg = mk('div', 'fin-grid'); lh.appendChild(gg);
     var c1 = mk('div', 'mvb'); c1.appendChild(mk('div', 'flabel', 'Lucro por jogo em casa')); L.barList(c1, sortBy(K, function (a) { return a.lucro / a.j; }).slice(0, 12).map(function (a) { return { n: a.n, club: a.s, v: a.lucro / a.j }; }), F.brlc); gg.appendChild(c1);
     var c2 = mk('div', 'mvb'); c2.appendChild(mk('div', 'flabel', 'Custo por torcedor presente')); L.barList(c2, sortBy(K, function (a) { return a.cpp; }).slice(0, 12).map(function (a) { return { n: a.n, club: a.s, v: a.cpp }; }), F.brl, { color: COL.blue }); gg.appendChild(c2);

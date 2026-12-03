@@ -835,3 +835,6 @@ ol.barlist li:has(.bn:empty){grid-template-columns:minmax(90px,150px) minmax(0,1
 .page-head.dark #yearbar{margin-top:20px}
 @media(max-width:900px){.news-grid,.tiles{grid-template-columns:1fr 1fr}#home-kpis{grid-template-columns:1fr 1fr!important}}
 @media(max-width:560px){.news-grid,.tiles{grid-template-columns:1fr}.yseg button{padding:7px 13px;font-size:14px}}
+
+a.tab{text-decoration:none;display:inline-block}
+[id]{scroll-margin-top:76px}
