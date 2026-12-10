@@ -79,7 +79,7 @@
   function agg(gs) {
     var n = gs.length, pub = sum(gs, function (g) { return g.pub; }), renda = sum(gs, function (g) { return g.renda; }), desp = sum(gs, function (g) { return g.desp || 0; });
     return { j: n, pub: pub, renda: renda, desp: desp, lucro: renda - desp, pm: n ? pub / n : 0, rm: n ? renda / n : 0,
-      tk: n ? mean(gs.map(function (g) { return g.tk; })) : 0, oc: n ? mean(gs.map(function (g) { return g.pub / g.cap; })) * 100 : 0,
+      tk: pub ? renda / pub : 0, oc: n ? mean(gs.map(function (g) { return g.pub / g.cap; })) * 100 : 0,
       cpp: pub ? desp / pub : 0, lpp: pub ? (renda - desp) / pub : 0, mg: renda ? (renda - desp) / renda * 100 : 0 };
   }
   function pts(g, side) { var a = side === 'h' ? g.gh : g.ga, b = side === 'h' ? g.ga : g.gh; return a > b ? 3 : a === b ? 1 : 0; }
@@ -98,19 +98,17 @@
   /* ---------- ano selecionado ---------- */
   var avail = (Y.anos || []).filter(has), def = (function () { var c = avail.filter(function (y) { return !isPartial(y); }); return String(c.length ? c[c.length - 1] : avail[avail.length - 1]); })();
   var cur = def, subs = [];
-  try { var q = /[?&]ano=(\d{4})/.exec(location.search), sv = q ? q[1] : localStorage.getItem('ds_ano'); if (sv && has(sv)) cur = String(sv); } catch (e) { }
-  function setYear(y) { y = String(y); if (!has(y) || y === cur) return; cur = y; try { localStorage.setItem('ds_ano', y); } catch (e) { } subs.forEach(function (f) { f(cur); }); }
+  try { var q = /[?&]ano=(\d{4})/.exec(location.search), sv = q ? q[1] : localStorage.getItem('ds_ano'); if (sv && (has(sv) || sv === 'all')) cur = String(sv); } catch (e) { }
+  function setYear(y) { y = String(y); if ((y !== 'all' && !has(y)) || y === cur) return; cur = y; try { localStorage.setItem('ds_ano', y); } catch (e) { } subs.forEach(function (f) { f(cur); }); }
   function yearBar(host) {
-    host.textContent = ''; host.classList.add('yearbar');
-    host.appendChild(mk('span', 'yl', 'Temporada'));
-    var seg = mk('div', 'yseg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Escolher a temporada');
-    (Y.anos || []).forEach(function (y) {
-      var ok = has(y), b = mk('button', (String(y) === cur ? 'on' : '') + (ok ? '' : ' off'), String(y)); b.type = 'button';
-      if (!ok) { b.disabled = true; b.title = 'Em breve'; b.appendChild(mk('small', null, 'em breve')); } else if (isPartial(y)) { b.appendChild(mk('small', null, 'parcial')); b.title = 'Temporada em andamento (até a rodada ' + lastFull(y) + ' com público e renda)'; }
-      b.addEventListener('click', function () { setYear(y); }); seg.appendChild(b);
-    });
-    host.appendChild(seg);
-    subs.push(function (y) { [].forEach.call(seg.children, function (b) { b.classList.toggle('on', b.firstChild.textContent === y); }); });
+    host.textContent = ''; host.classList.add('yearsel');
+    var allOk = host.hasAttribute('data-all'), lb = mk('label', 'yl', 'Temporada'), s = mk('select', 'sel dk'); s.id = 'ysel'; lb.setAttribute('for', 'ysel');
+    (Y.anos || []).forEach(function (y) { var ok = has(y), o = mk('option', null, String(y) + (!ok ? ' · em breve' : isPartial(y) ? ' · parcial' : '')); o.value = String(y); if (!ok) o.disabled = true; s.appendChild(o); });
+    if (allOk && avail.length > 1) { var o = mk('option', null, 'Todas as temporadas'); o.value = 'all'; s.appendChild(o); }
+    else if (cur === 'all') cur = def;
+    s.value = cur; s.addEventListener('change', function () { setYear(s.value); });
+    host.appendChild(lb); host.appendChild(s);
+    subs.push(function (y) { s.value = y; });
   }
 
   /* ---------- componentes de interface ---------- */
