@@ -93,19 +93,23 @@
     [['Público médio por jogo', function (q) { return q.pm; }, F.compact], ['Ocupação média', function (q) { return q.oc; }, F.pct]].forEach(function (m) { var b = mk('div', 'bx2'); b.appendChild(mk('h3', null, m[0])); var ph = mk('div', 'plot'); b.appendChild(ph); g2.appendChild(b); bars(ph, ks.map(function (k, i) { return k + ' (' + ag[i].j + ')'; }), ag.map(m[1]), { fmt: m[2], h: 220, color: COL.blue, aria: m[0] }); });
     var sm = ks.filter(function (k, i) { return ag[i].j < 10; }); if (sm.length) X.chips(s6, ['Poucos jogos: ' + sm.join(', ')]);
 
-    /* 7. perfil do estado */
-    var s7 = X.sec(a, 'Como é o perfil de cada estado?', 'Escolha um estado para ver clubes, estádios e como o público e a ocupação evoluíram nas temporadas, sempre até a mesma rodada.');
-    var ufs = U.slice().sort(function (p, q) { return q.pub - p.pub; }).map(function (q) { return q.u; }), selU = ufs[0], ph7 = mk('div');
-    X.selectOne(s7, 'uf-sel', ufs.map(function (u) { return [u, (L.UFN[u] || u) + ' (' + u + ')']; }), selU, function (v) { selU = v; prof(); }, 'Estado'); s7.appendChild(ph7);
+    /* 7. perfil da região ou do estado, com a posição em cada indicador */
+    var s7 = X.sec(a, 'Como é o perfil de cada região e estado?', 'Escolha uma região ou um estado para ver clubes, estádios e como o público e a ocupação evoluíram nas temporadas, sempre até a mesma rodada. Abaixo de cada número, a posição entre as regiões (ou entre os estados).');
+    var ufs = U.slice().sort(function (p, q) { return q.pub - p.pub; }).map(function (q) { return q.u; }), selU = 'U:' + ufs[0], ph7 = mk('div'), opts7 = R.slice().sort(function (p, q) { return q.pub - p.pub; }).map(function (q) { return ['R:' + q.r, 'Região ' + q.r]; }).concat(ufs.map(function (u) { return ['U:' + u, (L.UFN[u] || u) + ' (' + u + ')']; }));
+    X.selectOne(s7, 'uf-sel', opts7, selU, function (v) { selU = v; prof(); }, 'Recorte'); s7.appendChild(ph7);
+    function rkOf(arr, key, val, keyf) { var n = 0; arr.forEach(function (z) { var v = keyf(z); if (v > val) n++; }); return n + 1; }
+    function inUF(g) { return selU[0] === 'U' ? g.uf === selU.slice(2) : L.REG[g.uf] === selU.slice(2); }
     function prof() {
-      ph7.textContent = ''; var gu = byU[selU], q = L.agg(gu);
-      X.cardGroups(ph7, [{ t: (L.UFN[selU] || selU) + ' · ' + yl(y), c: [['Jogos', F.int(q.j)], ['Público médio', F.int(q.pm)], ['Ocupação média', F.pct(q.oc)], ['Ticket médio', F.brl(q.tk)]] }]);
+      ph7.textContent = ''; var isU = selU[0] === 'U', code = selU.slice(2), gu = isU ? byU[code] : byR[code], q = L.agg(gu), peers = isU ? U : R, pn = isU ? 'estados' : 'regiões';
+      function rk(key, f) { var v = f(q); return rkOf(peers, key, v, f) + 'º de ' + peers.length + ' ' + pn; }
+      var title = (isU ? (L.UFN[code] || code) : 'Região ' + code) + ' · ' + yl(y);
+      X.cardGroups(ph7, [{ t: title, c: [['Jogos', F.int(q.j), null, rk('j', function (z) { return z.j; })], ['Público total', F.compact(q.pub), null, rk('pub', function (z) { return z.pub; })], ['Ocupação média', F.pct(q.oc), null, rk('oc', function (z) { return z.oc; })], ['Renda total', F.brlc(q.renda), null, rk('renda', function (z) { return z.renda; })]] }, { t: 'Médias', c: [['Público médio', F.int(q.pm), null, rk('pm', function (z) { return z.pm; })], ['Renda média', F.brlc(q.rm), null, rk('rm', function (z) { return z.rm; })], ['Ticket médio', F.brl(q.tk), null, rk('tk', function (z) { return z.tk; })]] }]);
       var g2b = mk('div', 'g2'); g2b.style.marginTop = '18px'; ph7.appendChild(g2b);
       var bE = L.groupBy(gu, function (g) { return g.e; }), E = Object.keys(bE).map(function (n) { var z = L.agg(bE[n]); z.n = n; z.cap = mode(bE[n].map(function (g) { return g.cap; })); z.cl = uniq(bE[n].map(function (g) { return g.h; })).join(', '); return z; });
       var b1 = mk('div', 'bx2'); b1.appendChild(mk('h3', null, 'Estádios')); b1.appendChild(X.sortTable([{ h: 'Estádio', n: false, v: function (r) { return r.n; }, w: '160px' }, { h: 'Jogos', n: 1, v: function (r) { return r.j; } }, { h: 'Público médio', n: 1, v: function (r) { return r.pm; }, f: function (r) { return F.int(r.pm); } }, { h: 'Ocupação', n: 1, v: function (r) { return r.oc; }, f: function (r) { return F.pct(r.oc); } }], E, { sort: 1, dir: -1, compact: true })); g2b.appendChild(b1);
       var bC = L.groupBy(gu, function (g) { return g.h; }), C = Object.keys(bC).map(function (s) { var z = L.agg(bC[s]); z.s = s; return z; });
       var b2 = mk('div', 'bx2'); b2.appendChild(mk('h3', null, 'Clubes mandantes')); b2.appendChild(X.sortTable([{ h: 'Clube', n: false, v: function (r) { return L.nm(r.s); }, f: function (r) { return X.clubC(r.s, true); }, w: '160px' }, { h: 'Jogos', n: 1, v: function (r) { return r.j; } }, { h: 'Público médio', n: 1, v: function (r) { return r.pm; }, f: function (r) { return F.int(r.pm); } }, { h: 'Ocupação', n: 1, v: function (r) { return r.oc; }, f: function (r) { return F.pct(r.oc); } }], C, { sort: 2, dir: -1, compact: true })); g2b.appendChild(b2);
-      var rc = X.cmpR(), labs = Y.anos.map(String), data = Y.anos.map(function (b) { return L.has(b) ? L.agg(L.pubGames(b, rc).filter(function (g) { return g.uf === selU; })) : null; });
+      var rc = X.cmpR(), labs = Y.anos.map(String), data = Y.anos.map(function (b) { return L.has(b) ? L.agg(L.pubGames(b, rc).filter(function (g) { return inUF(g); })) : null; });
       if (L.avail.length > 1) { var g3 = mk('div', 'g2'); g3.style.marginTop = '20px'; ph7.appendChild(g3); [['Público médio por jogo', 'pm', F.compact], ['Ocupação média', 'oc', F.pct]].forEach(function (m) { var b = mk('div', 'bx2'); b.appendChild(mk('h3', null, m[0] + ' · até a R' + rc)); var ph = mk('div', 'plot'); b.appendChild(ph); g3.appendChild(b); bars(ph, labs, data.map(function (z) { return z && z.j ? z[m[1]] : null; }), { fmt: m[2], h: 200, color: COL.blue, hi: labs.indexOf(String(y)), aria: m[0] }); }); }
     }
     prof();

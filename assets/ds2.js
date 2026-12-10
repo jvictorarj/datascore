@@ -22,9 +22,9 @@
     w.appendChild(h); var body = mk('div', 'sbody'); w.appendChild(body); s.appendChild(w); parent.appendChild(s); return body;
   }
   function upd(y) {
-    var h = document.getElementById('upd'); if (!h) return; var d = Y.upd ? dateBr(Y.upd) : '';
-    if (y === 'all') h.textContent = L.avail.join(' + ') + ' · atualizado em ' + d;
-    else h.textContent = (L.isPartial(y) ? 'Dados até a rodada ' + L.lastFull(y) : 'Temporada completa') + ' · atualizado em ' + d;
+    var h = document.getElementById('upd'); if (!h) return; h.textContent = '';
+    h.appendChild(document.createTextNode(L.isPartial(y) ? 'Dados até a rodada ' + L.lastFull(y) : 'Temporada completa'));
+    var a = mk('a', 'updl', 'histórico de atualizações'); a.href = 'sobre.html#historico'; h.appendChild(document.createTextNode(' · ')); h.appendChild(a);
   }
   function chips(parent, items) { var c = mk('div', 'chips'); items.forEach(function (x) { var s = mk('span', 'chip', x); c.appendChild(s); }); parent.appendChild(c); return c; }
 
@@ -71,7 +71,7 @@
     var all = L.games(y), done = all.filter(function (g) { return g.has; }).length, tot = all.length || 380, rods = {};
     all.forEach(function (g) { var r = rods[g.rod] = rods[g.rod] || [0, 0]; r[1]++; if (g.has) r[0]++; });
     var box = mk('div', 'prog'), top = mk('div', 'prog-t'); top.appendChild(mk('span', null, 'Partidas analisadas')); var b = mk('b', null, done + ' de ' + tot); top.appendChild(b); box.appendChild(top);
-    var bar = mk('div', 'prog-b'); for (var r = 1; r <= 38; r++) { var q = rods[r] || [0, 10], s = mk('i'); s.style.setProperty('--f', (q[1] ? q[0] / q[1] : 0) * 100 + '%'); s.title = 'Rodada ' + r + ': ' + q[0] + ' de ' + q[1] + ' jogos'; bar.appendChild(s); }
+    var bar = mk('div', 'prog-b'), fl = mk('i'); fl.style.width = (tot ? done / tot * 100 : 0) + '%'; bar.appendChild(fl); bar.title = done + ' de ' + tot + ' partidas'; b.textContent = done + ' de ' + tot + ' · ' + Math.round(tot ? done / tot * 100 : 0) + '%';
     box.appendChild(bar);
     var withD = all.filter(function (g) { return g.has && g.desp; }), lastD = 0; withD.forEach(function (g) { if (g.rod > lastD) lastD = g.rod; });
     if (lastD && lastD < 38) { var mark = mk('div', 'prog-m'), pm = mk('div', 'pm'); pm.style.left = (lastD / 38 * 100) + '%'; pm.appendChild(mk('span', null, 'despesa e lucro até a R' + lastD)); mark.appendChild(pm); box.appendChild(mark); }
@@ -97,9 +97,9 @@
     grid.style.gridTemplateColumns = (o.lw || 118) + 'px repeat(' + N + ',minmax(0,1fr))'; grid.appendChild(mk('span', 'hh'));
     colL.forEach(function (c, j) { var h = mk('span', 'hh', (j % (o.every || 5) === 0 || j === N - 1) ? String(c) : ''); grid.appendChild(h); });
     rowL.forEach(function (r, i) { var lab = mk('span', 'hl'); if (r.club) lab.appendChild(L.dot(r.club)); lab.appendChild(document.createTextNode(r.n)); grid.appendChild(lab);
-      colL.forEach(function (c, j) { var v = get(i, j), cell = mk('span', 'hc' + (v == null ? ' na' : '')); if (v != null) { cell.style.background = L.ramp(mx > mn ? (v - mn) / (mx - mn) : .5); var tf = function (e) { L.showTip(e.clientX, e.clientY, o.fmt(v), r.n + ' · ' + (o.cl || '') + c, o.sub ? o.sub(i, j) : ''); }; cell.addEventListener('pointermove', tf); cell.addEventListener('pointerleave', L.hideTip); } grid.appendChild(cell); }); });
+      colL.forEach(function (c, j) { var v = get(i, j), cell = mk('span', 'hc' + (v == null ? ' na' : '')); if (v == null && o.mark) { var mt = o.mark(i, j); if (mt) { cell.textContent = mt; cell.title = o.markTitle || ''; } } if (v != null) { cell.style.background = L.ramp(mx > mn ? (v - mn) / (mx - mn) : .5); var tf = function (e) { L.showTip(e.clientX, e.clientY, o.fmt(v), r.n + ' · ' + (o.cl || '') + c, o.sub ? o.sub(i, j) : ''); }; cell.addEventListener('pointermove', tf); cell.addEventListener('pointerleave', L.hideTip); } grid.appendChild(cell); }); });
     parent.appendChild(grid);
-    var lg = mk('div', 'maplg'); lg.appendChild(mk('span', null, o.fmt(mn))); var i0 = mk('i'); i0.style.background = 'linear-gradient(90deg,#E1F4EB,#4FC79B,#0B6B4B)'; lg.appendChild(i0); lg.appendChild(mk('span', null, o.fmt(mx))); var na = mk('span', 'na'), ni = mk('i'); na.appendChild(ni); na.appendChild(document.createTextNode(o.na || 'sem jogo em casa')); lg.appendChild(na); parent.appendChild(lg); return grid;
+    var lg = mk('div', 'maplg'); lg.appendChild(mk('span', null, o.fmt(mn))); var i0 = mk('i'); i0.style.background = 'linear-gradient(90deg,#E1F4EB,#4FC79B,#0B6B4B)'; lg.appendChild(i0); lg.appendChild(mk('span', null, o.fmt(mx))); var na = mk('span', 'na'), ni = mk('i'); na.appendChild(ni); na.appendChild(document.createTextNode(o.na || 'sem jogo em casa')); if (o.markLeg) na.appendChild(document.createTextNode(' · ' + o.markLeg)); lg.appendChild(na); parent.appendChild(lg); return grid;
   }
 
   /* ---------- sankey: cols = [[{id,n,c}]...], links = [{s,t,v}] ---------- */

@@ -98,14 +98,13 @@
   /* ---------- ano selecionado ---------- */
   var avail = (Y.anos || []).filter(has), def = (function () { var c = avail.filter(function (y) { return !isPartial(y); }); return String(c.length ? c[c.length - 1] : avail[avail.length - 1]); })();
   var cur = def, subs = [];
-  try { var q = /[?&]ano=(\d{4})/.exec(location.search), sv = q ? q[1] : localStorage.getItem('ds_ano'); if (sv && (has(sv) || sv === 'all')) cur = String(sv); } catch (e) { }
-  function setYear(y) { y = String(y); if ((y !== 'all' && !has(y)) || y === cur) return; cur = y; try { localStorage.setItem('ds_ano', y); } catch (e) { } subs.forEach(function (f) { f(cur); }); }
+  try { var q = /[?&]ano=(\d{4})/.exec(location.search), sv = q ? q[1] : localStorage.getItem('ds_ano'); if (sv && has(sv)) cur = String(sv); } catch (e) { }
+  function setYear(y) { y = String(y); if (!has(y) || y === cur) return; cur = y; try { localStorage.setItem('ds_ano', y); } catch (e) { } subs.forEach(function (f) { f(cur); }); }
   function yearBar(host) {
     host.textContent = ''; host.classList.add('yearsel');
     var allOk = host.hasAttribute('data-all'), lb = mk('label', 'yl', 'Temporada'), s = mk('select', 'sel dk'); s.id = 'ysel'; lb.setAttribute('for', 'ysel');
-    (Y.anos || []).forEach(function (y) { var ok = has(y), o = mk('option', null, String(y) + (!ok ? ' · em breve' : isPartial(y) ? ' · parcial' : '')); o.value = String(y); if (!ok) o.disabled = true; s.appendChild(o); });
-    if (allOk && avail.length > 1) { var o = mk('option', null, 'Todas as temporadas'); o.value = 'all'; s.appendChild(o); }
-    else if (cur === 'all') cur = def;
+    (Y.anos || []).forEach(function (y) { var ok = has(y), o = mk('option', null, String(y) + (!ok ? ' · em breve' : '')); o.value = String(y); if (!ok) o.disabled = true; s.appendChild(o); });
+    if (cur === 'all') cur = def;
     s.value = cur; s.addEventListener('change', function () { setYear(s.value); });
     host.appendChild(lb); host.appendChild(s);
     subs.push(function (y) { s.value = y; });

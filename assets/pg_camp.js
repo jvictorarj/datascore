@@ -57,11 +57,12 @@
     ], CL, { sort: 2, dir: -1 }));
 
     /* 4. mapa de calor */
-    var s4 = X.sec(a, 'Quando cada casa encheu?', 'Ocupação (público ÷ capacidade do estádio) de cada jogo em casa, rodada a rodada. Cinza = jogo fora de casa. Clubes ordenados pela ocupação média.', true);
+    var s4 = X.sec(a, 'Quando cada casa encheu?', 'Ocupação (público ÷ capacidade do estádio) de cada jogo em casa, rodada a rodada. F = jogo fora de casa; cinza claro = jogo ainda não disputado. Clubes ordenados pela ocupação média.', true);
     var order = CL.slice().sort(function (u, v) { return v.oc - u.oc; }), rowsL = order.map(function (c) { return { n: L.nm(c.s), club: c.s }; }), cell = {};
     all.forEach(function (g) { cell[g.h + '|' + g.rod] = g; });
+    var away = {}; L.games(y).forEach(function (g) { if (g.rod <= R) away[g.a + '|' + g.rod] = 1; });
     var cols = []; for (var q = 1; q <= R; q++) cols.push(q);
-    X.heat(s4, rowsL, cols, function (i, j) { var g = cell[order[i].s + '|' + cols[j]]; return g ? g.pub / g.cap * 100 : null; }, { fmt: function (v) { return F.pct(v); }, cl: 'rodada ', every: 5, sub: function (i, j) { var g = cell[order[i].s + '|' + cols[j]]; return g.h + ' x ' + g.a + ' · ' + F.int(g.pub) + ' pessoas'; } });
+    X.heat(s4, rowsL, cols, function (i, j) { var g = cell[order[i].s + '|' + cols[j]]; return g ? g.pub / g.cap * 100 : null; }, { fmt: function (v) { return F.pct(v); }, cl: 'rodada ', every: 5, mark: function (i, j) { return away[order[i].s + '|' + cols[j]] ? 'F' : ''; }, markTitle: 'Jogo fora de casa', markLeg: 'F = jogo fora de casa', sub: function (i, j) { var g = cell[order[i].s + '|' + cols[j]]; return g.h + ' x ' + g.a + ' · ' + F.int(g.pub) + ' pessoas'; } });
 
     /* 5. ranking de jogos */
     var s5 = X.sec(a, 'Quais foram os maiores jogos?', 'Clique no título de uma coluna para ordenar o ranking. Despesa e lucro aparecem só onde foram divulgados.');
