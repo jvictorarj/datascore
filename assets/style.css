@@ -962,3 +962,5 @@ table.st2t tr.clk{cursor:pointer}table.st2t tr.clk:hover td{background:#F6F8FB}
 .dvb-t{position:relative;height:16px;border-left:0}.dvb-t::before{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1.5px solid #9AA0BC}.dvb-t i{position:absolute;top:2px;height:12px;border-radius:3px}.dvb-t i.up{background:#15AD76}.dvb-t i.dn{background:#D2484F}
 .dvb-r b{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
 @media(max-width:720px){.dvb-r{grid-template-columns:130px 1fr 58px;gap:8px}}
+
+.kd.flat{color:#8A8FA8}

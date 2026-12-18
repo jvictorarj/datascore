@@ -46,9 +46,9 @@
       if (v == null) return; var cx = sx(i), cy = sy(v);
       el('circle', { cx: cx, cy: cy, r: 3.6, fill: o.color || '#298463', stroke: '#fff', 'stroke-width': 1.5 }, svg);
       if (o.labels !== false && (N <= 14 || o.labels === true)) tx(svg, cx, cy - 10, (o.labFmt || fmt)(v), { anchor: 'middle', size: 10.5, weight: 700, fill: INK });
-      if (o.ext && (i === imax || i === imin)) { var up = i === imax; el('circle', { cx: cx, cy: cy, r: 7, fill: up ? '#15805a' : '#D2484F', stroke: '#fff', 'stroke-width': 2.5 }, svg); tx(svg, cx, up ? cy - 14 : cy + 20, (up ? 'Maior: ' : 'Menor: ') + fmt(v), { anchor: cx < 70 ? 'start' : cx > W - 90 ? 'end' : 'middle', size: 11, weight: 800, fill: up ? '#15805a' : '#D2484F' }); }
+      if (o.ext && (i === imax || i === imin)) { var up = i === imax; tx(svg, cx, up ? cy - 12 : cy + 20, (up ? 'Maior: ' : 'Menor: ') + fmt(v), { anchor: cx < 70 ? 'start' : cx > W - 90 ? 'end' : 'middle', size: 11, weight: 800, fill: '#1B1F3B' }); }
       var h = el('circle', { cx: cx, cy: cy, r: Math.max(8, Math.min(16, pw / N / 2)), fill: 'transparent', tabindex: 0, 'aria-label': labels[i] + ': ' + fmt(v) }, svg);
-      var show = function (e) { tip(e, h, fmt(v), (o.tipLabel || '') + labels[i]); };
+      var show = function (e) { tip(e, h, fmt(v), (o.tipLabel || '') + labels[i], (o.tips && o.tips[i]) || ''); };
       h.addEventListener('pointermove', show); h.addEventListener('focus', show); h.addEventListener('pointerleave', hide); h.addEventListener('blur', hide);
     });
   }

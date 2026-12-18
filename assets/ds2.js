@@ -31,15 +31,17 @@
   /* ---------- cartões ---------- */
   function delta(cur, prev, mode) {
     if (prev == null || !prev) return null; var d = mode === 'pp' ? cur - prev : (cur / prev - 1) * 100;
+    if (Math.abs(d) < 0.05) return { t: '—', up: null, flat: true };
     return { t: mode === 'pp' ? (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1).replace('.', ',') + ' p.p.' : F.spct(d), up: d >= 0 };
   }
   function cardGroups(parent, groups) {
     var wrap = mk('div', 'kgroups');
     groups.forEach(function (g) {
-      var box = mk('div', 'kgrp'); box.appendChild(mk('div', 'kgt', g.t)); var row = mk('div', 'krow'); row.style.setProperty('--n', Math.min(g.c.length, 4));
+      var box = mk('div', 'kgrp'); box.appendChild(mk('div', 'kgt', g.t)); var row = mk('div', 'krow'); row.style.setProperty('--n', g.c.length > 4 ? 3 : g.c.length);
       g.c.forEach(function (c) { var k = mk('div', 'kpi'); k.appendChild(mk('div', 'kl', c[0])); k.appendChild(mk('div', 'kv', c[1]));
-        if (c[2]) { var d = mk('div', 'kd ' + (c[2].up ? 'up' : 'dn')); d.textContent = (c[2].up ? '▲ ' : '▼ ') + c[2].t; if (c[3]) d.title = c[3]; k.appendChild(d); }
-        else if (c[3]) k.appendChild(mk('div', 'ks', c[3])); row.appendChild(k); });
+        if (c[2]) { var d = mk('div', 'kd ' + (c[2].flat ? 'flat' : c[2].up ? 'up' : 'dn')); d.textContent = (c[2].flat ? '' : c[2].up ? '▲ ' : '▼ ') + c[2].t; if (c[3]) d.title = c[3]; k.appendChild(d); }
+        else if (c[3] && !c[4]) k.appendChild(mk('div', 'ks', c[3]));
+        if (c[4]) k.appendChild(mk('div', 'ks rk', c[4])); row.appendChild(k); });
       box.appendChild(row); wrap.appendChild(box);
     }); parent.appendChild(wrap); return wrap;
   }
@@ -150,7 +152,8 @@
   function selectOne(parent, id, opts, curv, cb, label) { var w = mk('div', 'pick'); if (label) { var lb = mk('label', null, label); lb.setAttribute('for', id); w.appendChild(lb); } var s = mk('select', 'sel'); s.id = id; opts.forEach(function (o) { var op = mk('option', null, o[1]); op.value = o[0]; s.appendChild(op); }); s.value = curv; s.addEventListener('change', function () { cb(s.value); }); w.appendChild(s); parent.appendChild(w); return s; }
   function dist(arr, bins) { var cnt = bins.map(function () { return 0; }); arr.forEach(function (v) { for (var i = 0; i < bins.length; i++) { if (v < bins[i][1] || i === bins.length - 1) { cnt[i]++; break; } } }); return cnt; }
 
-  var X = { svgEl: svgEl, sortBy: sortBy, scopeR: scopeR, cmpR: cmpR, prevYear: prevYear, gs: gs, pct: pct, dateBr: dateBr, app: app, info: info, sec: sec, upd: upd, chips: chips, delta: delta, cardGroups: cardGroups,
+  function rodTips(y, R) { var o = []; for (var r = 1; r <= R; r++) { var ds = L.games(y).filter(function (g) { return g.rod === r; }).map(function (g) { return g.date; }).sort(); o.push(ds.length ? (ds[0] === ds[ds.length - 1] ? dateBr(ds[0]) : dateBr(ds[0]).slice(0, 5) + ' a ' + dateBr(ds[ds.length - 1])) : ''); } return o; }
+  var X = { rodTips: rodTips, svgEl: svgEl, sortBy: sortBy, scopeR: scopeR, cmpR: cmpR, prevYear: prevYear, gs: gs, pct: pct, dateBr: dateBr, app: app, info: info, sec: sec, upd: upd, chips: chips, delta: delta, cardGroups: cardGroups,
     sortTable: sortTable, clubC: clubC, progress: progress, stackH: stackH, heat: heat, sankey: sankey, quant: quant, rangeRows: rangeRows, waterfall: waterfall, weekday: weekday, slot: slot, selectOne: selectOne, dist: dist, RC: RC };
   PG.X = X;
 })();

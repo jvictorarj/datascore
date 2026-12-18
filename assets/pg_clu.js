@@ -81,12 +81,12 @@
     for (var k = 0; k <= 3; k++) { var gv_ = lo + (hi - lo) * k / 3, yy = sy(gv_); L.el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: '#EEF0F5' }, svg); tx(m.l - 6, yy + 3, M[2](gv_), { a: 'end', s: 10 }); }
     var ny = sy(rec.normal); L.el('line', { x1: m.l, x2: W - m.r, y1: ny, y2: ny, stroke: '#9AA0BC', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, svg); var nl = tx(m.l + 6, ny - 7, 'normal do anfitrião: ' + M[2](rec.normal), { a: 'start', s: 11, w: 700, c: '#4B5068' }); nl.setAttribute('stroke', '#fff'); nl.setAttribute('stroke-width', 3); nl.setAttribute('paint-order', 'stroke');
     hg.forEach(function (g, i) {
-      var me = g.a === club, v = M[1](g), cx = sx(i), cy = sy(v), col = me ? '#15AD76' : '#9AA0BC';
+      var me = g.a === club, v = M[1](g), cx = sx(i), cy = sy(v), neg = v < rec.normal, col = me ? (neg ? '#D2484F' : '#15AD76') : '#9AA0BC';
       L.el('line', { x1: cx, x2: cx, y1: ny, y2: cy, stroke: col, 'stroke-width': me ? 3 : 1.5, 'stroke-opacity': me ? 1 : .6 }, svg);
-      if (me) L.el('circle', { cx: cx, cy: cy, r: 15, fill: '#15AD76', 'fill-opacity': .15 }, svg);
+      if (me) L.el('circle', { cx: cx, cy: cy, r: 15, fill: col, 'fill-opacity': .15 }, svg);
       L.el('circle', { cx: cx, cy: cy, r: me ? 8 : 4.5, fill: col, stroke: '#fff', 'stroke-width': 2 }, svg);
-      tx(cx, H - m.b + 16, g.a, { s: me ? 11.5 : 10, w: me ? 800 : 600, c: me ? '#0B6B4B' : '#6B7088' }); tx(cx, H - m.b + 29, 'R' + g.rod, { s: 9, w: 500, c: '#9AA0BC' });
-      if (me) tx(cx, cy + (v >= rec.normal ? -18 : 28), L.nm(club) + ' · ' + M[2](v) + ' (' + F.spct((v / rec.normal - 1) * 100) + ')', { a: cx < 120 ? 'start' : cx > W - 140 ? 'end' : 'middle', s: 12, w: 800, c: '#0B6B4B' });
+      tx(cx, H - m.b + 16, g.a, { s: me ? 11.5 : 10, w: me ? 800 : 600, c: me ? (neg ? '#B3343B' : '#0B6B4B') : '#6B7088' }); tx(cx, H - m.b + 29, 'R' + g.rod, { s: 9, w: 500, c: '#9AA0BC' });
+      if (me) tx(cx, cy + (v >= rec.normal ? -18 : 28), L.nm(club) + ' · ' + M[2](v) + ' (' + F.spct((v / rec.normal - 1) * 100) + ')', { a: cx < 120 ? 'start' : cx > W - 140 ? 'end' : 'middle', s: 12, w: 800, c: neg ? '#B3343B' : '#0B6B4B' });
       var hit = L.el('circle', { cx: cx, cy: cy, r: 12, fill: 'transparent' }, svg), show = function (e) { L.showTip(e.clientX, e.clientY, M[2](v), L.nm(g.h) + ' × ' + L.nm(g.a) + (g.gh != null ? ' · ' + g.gh + ' × ' + g.ga : ''), 'Rodada ' + g.rod + ' · ' + F.spct((v / rec.normal - 1) * 100) + ' vs normal'); };
       hit.addEventListener('pointermove', show); hit.addEventListener('pointerleave', L.hideTip);
     });
@@ -105,17 +105,25 @@
     X.selectOne(bar, 'cl-b', [['', 'Nenhum']].concat(list.filter(function (q) { return q.s !== state.A; }).map(function (q) { return [q.s, L.nm(q.s)]; })), state.B, function (v) { state.B = v; PG.P.clubs(); }, 'Comparar com');
     var sel = [state.A].concat(state.B ? [state.B] : []), two = sel.length > 1;
 
-    /* 1. números */
-    var s1 = X.sec(body, two ? L.nm(sel[0]) + ' × ' + L.nm(sel[1]) + ' em casa em ' + y : 'Como é o ' + L.nm(sel[0]) + ' em casa em ' + y + '?', 'Só jogos em que o clube foi mandante, com público e renda divulgados. A variação compara com ' + (p || 'o ano anterior') + ' até a mesma rodada' + (Rp ? ' (R' + Rp + ')' : '') + '. Resultado = renda − despesa, como no borderô; não é o lucro do clube.');
-    var AG = sel.map(function (s) { return L.agg(by[s]); });
+    /* 1. resumo do clube: números, regularidade e posição entre os clubes */
+    function stats(gs) {
+      var o = L.agg(gs), pubs = gs.map(function (g) { return g.pub; }), gd = gs.filter(function (g) { return g.desp; }), ad = L.agg(gd);
+      o.med = X.quant(pubs, .5); o.sd = sd(pubs); o.max = Math.max.apply(null, pubs); o.min = Math.min.apply(null, pubs);
+      o.p80 = gs.filter(function (g) { return g.pub / g.cap >= .8; }).length / gs.length * 100; o.p30 = gs.filter(function (g) { return g.pub / g.cap < .3; }).length / gs.length * 100;
+      o.dj = gd.length; o.dsp = ad.j ? ad.desp : null; o.dm = ad.j ? ad.desp / ad.j : null; o.lu = ad.j ? ad.lucro : null; o.lm = ad.j ? ad.lucro / ad.j : null; return o;
+    }
+    var MT = [['pub', 'Público total', F.compact], ['pm', 'Média por jogo', F.int], ['oc', 'Ocupação média', F.pct, 'pp'], ['med', 'Mediana do público', F.int], ['max', 'Maior público', F.int], ['min', 'Menor público', F.int], ['sd', 'Desvio-padrão', F.int], ['p80', 'Jogos com 80% ou mais de ocupação', F.pct, 'pp'], ['p30', 'Jogos com menos de 30% de ocupação', F.pct, 'pp'], ['renda', 'Renda total', F.brlc], ['rm', 'Renda média por jogo', F.brlc], ['tk', 'Ticket médio', F.brl], ['dsp', 'Despesa total', F.brlc], ['dm', 'Despesa média', F.brlc], ['lu', 'Lucro total', F.brlc], ['lm', 'Lucro médio', F.brlc]];
+    var ST = {}; names.forEach(function (s) { ST[s] = stats(by[s]); });
+    function rank(s, k) { var v = ST[s][k]; if (v == null) return null; var n = 0, t = 0; names.forEach(function (z) { var w = ST[z][k]; if (w == null) return; t++; if (w > v) n++; }); return (n + 1) + 'º de ' + t; }
+    var s1 = X.sec(body, two ? L.nm(sel[0]) + ' × ' + L.nm(sel[1]) + ' em casa em ' + y : 'Como é o ' + L.nm(sel[0]) + ' em casa em ' + y + '?', 'Só jogos em que o clube foi mandante, com público e renda divulgados. Abaixo de cada número, a posição entre os clubes da temporada (1º = maior valor); a variação compara com ' + (p || 'o ano anterior') + (Rp ? ' até a R' + Rp : '') + '. Resultado = renda − despesa, como no borderô; não é o lucro do clube.');
     if (!two) {
-      var A0 = AG[0], Pp = p ? L.agg(L.pubGames(p, Rp).filter(function (g) { return g.h === sel[0]; })) : null, Cc = p ? L.agg(L.pubGames(y, Rp).filter(function (g) { return g.h === sel[0]; })) : null, dl = function (k, m) { return Pp && Pp.j && Cc.j ? X.delta(Cc[k], Pp[k], m) : null; }, vp = p ? ' vs ' + p + ' (até a R' + Rp + ')' : '';
-      var dj = by[sel[0]].filter(function (g) { return g.desp; }), AD = L.agg(dj), gr = [{ t: 'Público', c: [['Público total', F.compact(A0.pub), dl('pub'), vp], ['Média por jogo', F.int(A0.pm), dl('pm'), vp], ['Ocupação média', F.pct(A0.oc), dl('oc', 'pp'), vp]] }, { t: 'Renda', c: [['Renda total', F.brlc(A0.renda), dl('renda'), vp], ['Renda média por jogo', F.brlc(A0.rm), dl('rm'), vp], ['Ticket médio', F.brl(A0.tk), dl('tk'), vp]] }];
-      if (AD.j) gr.push({ t: 'Resultado · ' + AD.j + ' jogos', c: [['Despesa total', F.brlc(AD.desp)], ['Lucro total', F.brlc(AD.lucro)], ['Lucro médio', F.brlc(AD.lucro / AD.j)]] });
-      X.cardGroups(s1, gr);
+      var S0 = ST[sel[0]], Pp = p ? L.pubGames(p, Rp).filter(function (g) { return g.h === sel[0]; }) : [], Cc = p ? L.pubGames(y, Rp).filter(function (g) { return g.h === sel[0]; }) : [], P1 = Pp.length && Cc.length ? stats(Pp) : null, C1 = P1 ? stats(Cc) : null, vp = p ? ' vs ' + p + ' (até a R' + Rp + ')' : '';
+      function cd(k) { var m = MT.filter(function (z) { return z[0] === k; })[0]; return [m[1], S0[k] == null ? '—' : m[2](S0[k]), C1 && C1[k] != null && P1[k] != null ? X.delta(C1[k], P1[k], m[3]) : null, vp, rank(sel[0], k)]; }
+      var G = function (t, ks) { return { t: t, c: ks.map(cd) }; };
+      X.cardGroups(s1, [G('Público', ['pub', 'pm', 'oc', 'med']), G('Regularidade do público', ['max', 'min', 'sd']), G('Jogos pela ocupação', ['p80', 'p30']), G('Renda', ['renda', 'rm', 'tk']), G('Resultado · ' + S0.dj + ' jogos', ['dsp', 'dm', 'lu', 'lm'])]);
     } else {
-      var rows = [['Jogos em casa', function (q) { return F.int(q.j); }, 'j'], ['Público total', function (q) { return F.compact(q.pub); }, 'pub'], ['Público médio', function (q) { return F.int(q.pm); }, 'pm'], ['Ocupação média', function (q) { return F.pct(q.oc); }, 'oc'], ['Renda total', function (q) { return F.brlc(q.renda); }, 'renda'], ['Renda média', function (q) { return F.brlc(q.rm); }, 'rm'], ['Ticket médio', function (q) { return F.brl(q.tk); }, 'tk']].map(function (r) { return { n: r[0], a: r[1](AG[0]), b: r[1](AG[1]), va: AG[0][r[2]], vb: AG[1][r[2]] }; });
-      s1.appendChild(X.sortTable([{ h: 'Indicador', n: false, v: null, w: '200px', f: function (r) { return r.n; } }, { h: L.nm(sel[0]), n: 1, f: function (r) { return { t: r.a, b: r.va > r.vb }; } }, { h: L.nm(sel[1]), n: 1, f: function (r) { return { t: r.b, b: r.vb > r.va }; } }, { h: 'Diferença', n: 1, f: function (r) { var d = X.pct(r.va, r.vb); return d == null ? '—' : { t: F.spct(d) + ' ' + L.nm(sel[0]).split(' ')[0], c: d >= 0 ? '#15805a' : '#D2484F' }; } }], rows, { sort: -1 }));
+      var rows = MT.map(function (m) { var va = ST[sel[0]][m[0]], vb = ST[sel[1]][m[0]]; return { n: m[1], a: va == null ? '—' : m[2](va), b: vb == null ? '—' : m[2](vb), va: va, vb: vb, pp: !!m[3] }; });
+      s1.appendChild(X.sortTable([{ h: 'Indicador', n: false, v: null, w: '280px', f: function (r) { return r.n; } }, { h: L.nm(sel[0]), n: 1, f: function (r) { return { t: r.a, b: r.va > r.vb }; } }, { h: L.nm(sel[1]), n: 1, f: function (r) { return { t: r.b, b: r.vb > r.va }; } }, { h: 'Diferença', n: 1, f: function (r) { if (r.va == null || r.vb == null) return '—'; var d = r.pp ? r.va - r.vb : X.pct(r.va, r.vb); if (d == null) return '—'; return { t: r.pp ? (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1).replace('.', ',') + ' p.p.' : F.spct(d), c: d >= 0 ? '#15805a' : '#D2484F' }; } }], rows, { sort: -1 }));
     }
 
     /* 2. GATE */
@@ -124,7 +132,7 @@
     sel.forEach(function (s) { var r = G.filter(function (x) { return x.s === s; })[0], b = mk('div', 'bx2'); b.appendChild(mk('h3', null, L.nm(s) + ' · GATE')); if (!r) { b.appendChild(mk('p', 'cmp-note', 'Sem GATE calculado nesta temporada.')); g2.appendChild(b); return; }
       var big = mk('div', 'gbig'); big.appendChild(mk('b', null, F.d1(r.ibf))); var sp = mk('span', 'gsel', SELO[r.conf][0]); sp.style.color = SELO[r.conf][1]; big.appendChild(sp); var fx = mk('span', 'gfx', r.faixa); fx.style.background = FAIXA[r.faixa]; big.appendChild(fx); b.appendChild(big);
       b.appendChild(mk('p', 'cmp-note', 'Posição ' + r.rk + 'º de ' + G.length + ' · intervalo de 90%: ' + F.d1(r.lo) + ' a ' + F.d1(r.hi) + ' · ' + r.jg + ' jogos fora'));
-      L.barList(b, [['ocup', 'Ocupação'], ['ticket', 'Ticket'], ['renda', 'Renda'], ['pub', 'Público']].map(function (k) { return { n: k[1], v: r.ef[k[0]] }; }), function (v) { return F.spct(v); }, { div: true, noRank: true }); g2.appendChild(b); });
+      L.barList(b, [['ocup', 'Ocupação'], ['ticket', 'Ticket'], ['renda', 'Renda'], ['pub', 'Público']].map(function (k) { return { n: k[1], v: r.ef[k[0]] }; }), function (v) { return F.spct(v); }, { max: 100, div: true, noRank: true }); g2.appendChild(b); });
 
     var sv = X.sec(body, 'Como o ' + L.nm(sel[0]) + ' mexe com a bilheteria de cada anfitrião?', 'É o que o GATE mede, jogo a jogo: cada jogo do clube como visitante comparado com o normal do anfitrião (a média dos outros jogos dele em casa na temporada).', true); gateViz(sv, sel[0], y, 'clu');
 
@@ -133,13 +141,8 @@
     [['Público presente', function (g) { return g.pub; }, F.compact], ['Ocupação', function (g) { return g.pub / g.cap * 100; }, F.pct], ['Renda', function (g) { return g.renda; }, F.brlc], ['Ticket médio', function (g) { return g.tk; }, F.brl]].forEach(function (m) {
       var row = mk('div', two ? 'g2 full' : 'full'); s3.appendChild(row);
       sel.forEach(function (s, i) { var gs = by[s].slice().sort(function (u, v) { return u.rod - v.rod; }), b = mk('div', 'bx2'); b.appendChild(mk('h3', null, m[0] + (two ? ' · ' + L.nm(s) : ''))); var ph = mk('div', 'plot'); b.appendChild(ph); row.appendChild(b); var vals = gs.map(m[1]);
-        lines(ph, gs.map(function (g) { return String(g.rod); }), vals, { avg: L.mean(vals), avgLabel: '', color: i ? COL.green2 : COL.blue, fmt: m[2], every: 2, labels: gs.length <= 14, h: 210, aria: m[0] }); });
+        lines(ph, gs.map(function (g) { return String(g.rod); }), vals, { avg: L.mean(vals), avgLabel: '', color: i ? COL.green2 : COL.blue, fmt: m[2], every: 2, labels: gs.length <= 14, tips: gs.map(function (g) { return X.dateBr(g.date) + ' · contra ' + L.nm(g.a); }), tipLabel: 'Rodada ', h: 210, aria: m[0] }); });
     });
-
-    /* 4. regularidade */
-    var s4 = X.sec(body, 'O público é regular ou depende de jogos especiais?', 'Mediana e desvio-padrão do público nos jogos em casa. Quanto menor o desvio em relação à mediana, mais regular. Também a % de jogos com 80% ou mais de ocupação e com menos de 30%.', true);
-    var RG = [['Mediana do público', function (g) { return F.int(X.quant(g.map(function (x) { return x.pub; }), .5)); }], ['Desvio-padrão', function (g) { return F.int(sd(g.map(function (x) { return x.pub; }))); }], ['Menor público', function (g) { return F.int(Math.min.apply(null, g.map(function (x) { return x.pub; }))); }], ['Maior público', function (g) { return F.int(Math.max.apply(null, g.map(function (x) { return x.pub; }))); }], ['Jogos com 80% ou mais de ocupação', function (g) { return F.pct(g.filter(function (x) { return x.pub / x.cap >= .8; }).length / g.length * 100); }], ['Jogos com menos de 30% de ocupação', function (g) { return F.pct(g.filter(function (x) { return x.pub / x.cap < .3; }).length / g.length * 100); }]];
-    s4.appendChild(X.sortTable([{ h: 'Indicador', n: false, w: '280px', f: function (r) { return r[0]; } }].concat(sel.map(function (s, i) { return { h: L.nm(s), n: 1, f: function (r) { return r[1](by[s]); } }; })), RG, { sort: -1 }));
 
     /* 5. maiores jogos */
     var s5 = X.sec(body, 'Quais foram os maiores jogos em casa?', 'Clique no título de uma coluna para ordenar.');
@@ -147,10 +150,6 @@
       { h: 'Rod.', a: 'c', v: function (g) { return g.rod; }, w: '56px' }, { h: 'Visitante', n: false, v: function (g) { return g.a; }, f: function (g) { return X.clubC(g.a); }, w: '110px' }, { h: 'Placar', a: 'c', v: function (g) { return g.gh - g.ga; }, f: function (g) { return g.gh + ' × ' + g.ga; } }, { h: 'Estádio', n: false, v: function (g) { return g.e; } },
       { h: 'Público', n: 1, v: function (g) { return g.pub; }, f: function (g) { return F.int(g.pub); } }, { h: 'Ocupação', n: 1, v: function (g) { return g.pub / g.cap; }, f: function (g) { return F.pct(g.pub / g.cap * 100); } }, { h: 'Renda', n: 1, v: function (g) { return g.renda; }, f: function (g) { return F.brlfull(g.renda); } }, { h: 'Ticket', n: 1, v: function (g) { return g.tk; }, f: function (g) { return F.brl(g.tk); } }
     ], by[s], { sort: 4, dir: -1, limit: 5 })); s5.appendChild(d); });
-
-    /* 6. público x classificação */
-    var C = L.clubs(y, R), s6 = X.sec(body, 'Os times que ganham mais atraem mais público?', 'Cada ponto é um clube: pontos na tabela até a rodada ' + R + ' e público médio em casa. Mostra uma relação, não prova que uma coisa causa a outra: torcida grande também ajuda o time.', true), ph6 = mk('div', 'plot'); s6.appendChild(ph6);
-    L.onResize(ph6, function () { L.scatter(ph6, C.filter(function (c) { return c.pts != null; }).map(function (c) { var hl = sel.indexOf(c.s) >= 0; return { x: c.pts, y: c.pm, k: c.s, label: c.n, tip: c.pts + ' pontos · público médio ' + F.int(c.pm), sub: F.pct(c.oc) + ' de ocupação', color: hl ? COL.green : '#9AA0BC', r: hl ? 9 : 6 }; }), { xl: 'Pontos na tabela', yl: 'Público médio em casa', fx: function (v) { return Math.round(v); }, fy: function (v) { return F.compact(v); }, alpha: .9 }); });
 
     /* 7. ano a ano */
     if (L.avail.length > 1) {

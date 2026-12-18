@@ -36,7 +36,7 @@
     [['Público presente por rodada', function (q) { return q.pub; }, F.compact, COL.green2], ['Renda por rodada', function (q) { return q.renda; }, F.brlc, COL.blue], ['Ocupação média por rodada', function (q) { return q.oc; }, F.pct, COL.green2], ['Ticket médio por rodada', function (q) { return q.tk; }, F.brl, COL.blue]].forEach(function (c) {
       var b = mk('div', 'bx2 full'); b.appendChild(mk('h3', null, c[0])); var ph = mk('div', 'plot'); b.appendChild(ph); s2.appendChild(b);
       var vals = rs.map(function (q) { return q.j ? c[1](q) : null; }), vv = vals.filter(function (v) { return v != null; }), avg = vv.reduce(function (x, z) { return x + z; }, 0) / (vv.length || 1);
-      lines(ph, lab, vals, { avg: avg, avgLabel: '', color: c[3], fmt: c[2], every: 2, labels: false, h: 230, aria: c[0] });
+      lines(ph, lab, vals, { avg: avg, avgLabel: '', color: c[3], fmt: c[2], every: 2, labels: false, tips: X.rodTips(y, lab.length), tipLabel: 'Rodada ', h: 230, aria: c[0] });
     });
     var t1 = rs.slice(0, 19).filter(function (q) { return q.j; }), t2 = rs.slice(19).filter(function (q) { return q.j; });
     if (t1.length && t2.length) { var m1 = t1.reduce(function (x, q) { return x + q.pub; }, 0) / t1.length, m2 = t2.reduce(function (x, q) { return x + q.pub; }, 0) / t2.length; X.chips(s2, ['Público médio por rodada: 1º turno ' + F.compact(m1) + ' · 2º turno ' + F.compact(m2) + (R < 38 ? ' (até a R' + R + ')' : '')]); }
@@ -93,6 +93,10 @@
     }
     block('Por dia da semana', L.groupBy(all, function (g) { return g.dow; }), [1, 2, 3, 4, 5, 6, 0].map(Number).map(function (n) { return String(n); }).map(Number));
     block('Por horário da partida', L.groupBy(all.filter(function (g) { return g.hora; }), X.slot), ['Até 15h59', '16h às 17h59', '18h às 19h59', '20h ou mais']);
+
+    /* 6b. público x classificação */
+    var Cc2 = L.clubs(y, R), s6b = X.sec(a, 'Os times que ganham mais atraem mais público?', 'Cada ponto é um clube: pontos na tabela até a rodada ' + R + ' e público médio em casa. Mostra uma relação, não prova que uma coisa causa a outra: torcida grande também ajuda o time.', true), ph6b = mk('div', 'plot'); s6b.appendChild(ph6b);
+    L.onResize(ph6b, function () { L.scatter(ph6b, Cc2.filter(function (c) { return c.pts != null; }).map(function (c) { return { x: c.pts, y: c.pm, k: c.s, label: c.n, tip: c.pts + ' pontos · público médio ' + F.int(c.pm), sub: F.pct(c.oc) + ' de ocupação', color: COL.blue, r: 7 }; }), { xl: 'Pontos na tabela', yl: 'Público médio em casa', fx: function (v) { return Math.round(v); }, fy: function (v) { return F.compact(v); }, alpha: .9 }); });
 
     /* 7. comparação com anos anteriores */
     if (L.avail.length > 1) {

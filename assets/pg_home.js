@@ -31,7 +31,7 @@
     X.progress(s0, y);
 
     var rs = []; for (var r = 1; r <= R; r++) rs.push(L.agg(all.filter(function (g) { return g.rod === r; })));
-    var lab = rs.map(function (_, i) { return String(i + 1); });
+    var lab = rs.map(function (_, i) { return String(i + 1); }), tips = X.rodTips(y, R);
     var byC = L.groupBy(all, function (g) { return g.h; }), byR = L.groupBy(all, function (g) { return L.REG[g.uf]; }), byU = L.groupBy(all, function (g) { return g.uf; }), byD = L.groupBy(all, function (g) { return g.dow; }), byH = L.groupBy(all, X.slot);
     function best(groups, key, min, name) { var bk = null, bv = -Infinity; Object.keys(groups).forEach(function (k) { var gs = groups[k]; if (gs.length < min) return; var v = L.agg(gs)[key]; if (v > bv) { bv = v; bk = k; } }); return bk == null ? null : { k: bk, v: bv, n: name ? name(bk) : bk }; }
 
@@ -43,7 +43,7 @@
     ];
     M.forEach(function (m, mi) {
       var s = X.sec(a, m.t, m.info, mi % 2 === 0), vals = rs.map(function (z) { return z.j ? m.rod(z) : null; }), vv = vals.filter(function (v) { return v != null; }), avg = vv.reduce(function (u, v) { return u + v; }, 0) / (vv.length || 1);
-      var ph = mk('div', 'plot'); s.appendChild(ph); L.onResize(ph, function () { DSC.lineChart(ph, lab, vals, { avg: avg, avgLabel: '', color: m.col, fmt: m.fmt, every: 2, labels: false, ext: true, h: 250, aria: m.t }); });
+      var ph = mk('div', 'plot'); s.appendChild(ph); L.onResize(ph, function () { DSC.lineChart(ph, lab, vals, { avg: avg, avgLabel: '', color: m.col, fmt: m.fmt, every: 2, labels: false, ext: true, tips: tips, tipLabel: 'Rodada ', h: 250, aria: m.t }); });
       var g2 = mk('div', 'g2 home2'); g2.style.marginTop = '14px'; s.appendChild(g2);
       var b1 = mk('div', 'bx2'); b1.appendChild(mk('h3', null, m.top)); var srt = all.slice().sort(function (u, v) { return m.tv(v) - m.tv(u); }).slice(0, 3); gameList(b1, srt, m.tv, m.tf); g2.appendChild(b1);
       var b2 = mk('div', 'bx2'); b2.appendChild(mk('h3', null, 'Quem lidera (' + m.lead + ')'));

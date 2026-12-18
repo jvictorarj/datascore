@@ -139,7 +139,7 @@
     t.appendChild(tb); sc.appendChild(t); bx.appendChild(sc); return bx;
   }
   function barList(parent, items, fmt, o) {
-    o = o || {}; var ul = mk('ol', 'barlist'), mx = Math.max.apply(null, items.map(function (x) { return Math.abs(x.v); })) || 1;
+    o = o || {}; var ul = mk('ol', 'barlist'), mx = o.max || Math.max.apply(null, items.map(function (x) { return Math.abs(x.v); })) || 1;
     items.forEach(function (x, i) {
       var li = mk('li'); li.appendChild(mk('span', 'bn', o.noRank ? '' : String(i + 1))); var n = mk('span', 'bl'); if (x.club) n.appendChild(dot(x.club)); n.appendChild(document.createTextNode(x.n)); li.appendChild(n);
       var tr = mk('span', 'bt'), b = mk('i'); b.style.width = (Math.abs(x.v) / mx * 100) + '%'; b.style.background = o.div ? (x.v >= 0 ? COL.green : COL.red) : (o.color || COL.green2); tr.appendChild(b); li.appendChild(tr);
