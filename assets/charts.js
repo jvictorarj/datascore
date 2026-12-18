@@ -31,7 +31,7 @@
   /* linha suave com pontos e rótulos. o: color, fmt, avg, avgLabel, every (rótulo do eixo x), labels (valores nos pontos), h, tipLabel */
   function lineChart(host, labels, vals, o) {
     o = o || {}; host.textContent = '';
-    var fmt = o.fmt || String, W = Math.max(host.clientWidth, 280), H = o.h || 250, m = { l: 30, r: o.avg != null ? 64 : 30, t: 26, b: 30 }, N = vals.length;
+    var fmt = o.fmt || String, W = Math.max(host.clientWidth, 280), H = o.h || 250, m = { l: 30, r: o.avg != null ? 64 : 30, t: 26, b: o.ext ? 44 : 30 }, N = vals.length;
     var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': o.aria || 'Gráfico de linha' }, host);
     var ys = vals.filter(function (v) { return v != null; }).concat(o.avg != null ? [o.avg] : []), ex = range(ys, o.zero), pw = W - m.l - m.r, ph = H - m.t - m.b;
     var sx = function (i) { return m.l + (N > 1 ? i / (N - 1) : .5) * pw; }, sy = function (v) { var u = (v - ex[0]) / (ex[1] - ex[0]); return m.t + (o.invert ? u : 1 - u) * ph; };
@@ -46,9 +46,10 @@
       if (v == null) return; var cx = sx(i), cy = sy(v);
       el('circle', { cx: cx, cy: cy, r: 3.6, fill: o.color || '#298463', stroke: '#fff', 'stroke-width': 1.5 }, svg);
       if (o.labels !== false && (N <= 14 || o.labels === true)) tx(svg, cx, cy - 10, (o.labFmt || fmt)(v), { anchor: 'middle', size: 10.5, weight: 700, fill: INK });
-      if (o.ext && (i === imax || i === imin)) { var up = i === imax; tx(svg, cx, up ? cy - 12 : cy + 20, (up ? 'Maior: ' : 'Menor: ') + fmt(v), { anchor: cx < 70 ? 'start' : cx > W - 90 ? 'end' : 'middle', size: 11, weight: 800, fill: '#1B1F3B' }); }
+      if (o.ext && (i === imax || i === imin)) { var up = i === imax; tx(svg, cx, up ? cy - 12 : cy + 19, fmt(v), { anchor: cx < 70 ? 'start' : cx > W - 90 ? 'end' : 'middle', size: 11, weight: 800, fill: '#1B1F3B' }); }
       var h = el('circle', { cx: cx, cy: cy, r: Math.max(8, Math.min(16, pw / N / 2)), fill: 'transparent', tabindex: 0, 'aria-label': labels[i] + ': ' + fmt(v) }, svg);
       var show = function (e) { tip(e, h, fmt(v), (o.tipLabel || '') + labels[i], (o.tips && o.tips[i]) || ''); };
+      if (o.onPoint) { h.style.cursor = 'pointer'; h.addEventListener('click', function () { o.onPoint(i); }); h.addEventListener('keydown', function (e) { if (e.key === 'Enter') o.onPoint(i); }); }
       h.addEventListener('pointermove', show); h.addEventListener('focus', show); h.addEventListener('pointerleave', hide); h.addEventListener('blur', hide);
     });
   }

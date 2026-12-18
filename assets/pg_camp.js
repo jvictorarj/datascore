@@ -33,10 +33,17 @@
     var s2 = X.sec(a, 'Como a temporada evoluiu rodada a rodada?', 'Cada ponto é uma rodada (10 jogos). A linha tracejada é a média da temporada. Como toda rodada tem 10 jogos, o público médio por jogo é o total da rodada dividido por 10.', true);
     var rs = []; for (var r = 1; r <= R; r++) rs.push(L.agg(all.filter(function (g) { return g.rod === r; })));
     var lab = rs.map(function (_, i) { return String(i + 1); });
-    [['Público presente por rodada', function (q) { return q.pub; }, F.compact, COL.green2], ['Renda por rodada', function (q) { return q.renda; }, F.brlc, COL.blue], ['Ocupação média por rodada', function (q) { return q.oc; }, F.pct, COL.green2], ['Ticket médio por rodada', function (q) { return q.tk; }, F.brl, COL.blue]].forEach(function (c) {
-      var b = mk('div', 'bx2 full'); b.appendChild(mk('h3', null, c[0])); var ph = mk('div', 'plot'); b.appendChild(ph); s2.appendChild(b);
-      var vals = rs.map(function (q) { return q.j ? c[1](q) : null; }), vv = vals.filter(function (v) { return v != null; }), avg = vv.reduce(function (x, z) { return x + z; }, 0) / (vv.length || 1);
-      lines(ph, lab, vals, { avg: avg, avgLabel: '', color: c[3], fmt: c[2], every: 2, labels: false, tips: X.rodTips(y, lab.length), tipLabel: 'Rodada ', h: 230, aria: c[0] });
+    [['Público presente por rodada', function (q) { return q.pub; }, F.compact, COL.green2, function (g) { return g.pub; }, F.int], ['Renda por rodada', function (q) { return q.renda; }, F.brlc, COL.blue, function (g) { return g.renda; }, F.brlfull], ['Ocupação média por rodada', function (q) { return q.oc; }, F.pct, COL.green2, function (g) { return g.pub / g.cap * 100; }, F.pct], ['Ticket médio por rodada', function (q) { return q.tk; }, F.brl, COL.blue, function (g) { return g.tk; }, F.brl]].forEach(function (c) {
+      var b = mk('div', 'bx2 full'); b.appendChild(mk('h3', null, c[0])); var ph = mk('div', 'plot'); b.appendChild(ph); var det = mk('div', 'rdet'); det.hidden = true; b.appendChild(det); s2.appendChild(b);
+      var vals = rs.map(function (q) { return q.j ? c[1](q) : null; }), vv = vals.filter(function (v) { return v != null; }), avg = vv.reduce(function (x, z) { return x + z; }, 0) / (vv.length || 1), tips = X.rodTips(y, lab.length), openR = null;
+      function showR(i) {
+        if (openR === i) { det.hidden = true; openR = null; return; } openR = i; det.hidden = false; det.textContent = '';
+        var gs = all.filter(function (g) { return g.rod === i + 1; }).sort(function (u, v) { return u.date < v.date ? -1 : u.date > v.date ? 1 : (u.hora || '') < (v.hora || '') ? -1 : 1; });
+        var hd = mk('div', 'rdet-h'); hd.appendChild(mk('b', null, 'Rodada ' + (i + 1) + ' · ' + c[0].split(' por')[0].toLowerCase() + (tips[i] ? ' · ' + tips[i] : ''))); var x = mk('button', 'rdet-x', 'fechar'); x.type = 'button'; x.addEventListener('click', function () { det.hidden = true; openR = null; }); hd.appendChild(x); det.appendChild(hd);
+        var ul = mk('ul', 'rdet-l'); gs.forEach(function (g) { var li = mk('li'), n = mk('span', 'cn'); n.appendChild(L.dot(g.h)); n.appendChild(document.createTextNode(L.nm(g.h) + ' × ' + L.nm(g.a))); li.appendChild(mk('em', null, X.dateBr(g.date).slice(0, 5))); li.appendChild(n); li.appendChild(mk('b', null, c[5](c[4](g)))); ul.appendChild(li); }); det.appendChild(ul);
+      }
+      lines(ph, lab, vals, { avg: avg, avgLabel: '', color: c[3], fmt: c[2], every: 2, labels: false, ext: true, tips: tips, tipLabel: 'Rodada ', onPoint: showR, h: 230, aria: c[0] });
+      b.appendChild(mk('p', 'cmp-note', 'Clique em uma rodada para ver os jogos.'));
     });
     var t1 = rs.slice(0, 19).filter(function (q) { return q.j; }), t2 = rs.slice(19).filter(function (q) { return q.j; });
     if (t1.length && t2.length) { var m1 = t1.reduce(function (x, q) { return x + q.pub; }, 0) / t1.length, m2 = t2.reduce(function (x, q) { return x + q.pub; }, 0) / t2.length; X.chips(s2, ['Público médio por rodada: 1º turno ' + F.compact(m1) + ' · 2º turno ' + F.compact(m2) + (R < 38 ? ' (até a R' + R + ')' : '')]); }
